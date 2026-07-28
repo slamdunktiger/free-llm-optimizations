@@ -19,7 +19,7 @@ from __future__ import annotations
 import json, os, re, sys, time
 import urllib.request, urllib.error
 
-OUT = os.path.expanduser(os.getenv("UPDATE_FREE_CAPS_OUT", "~/free-pacer/free_caps.json"))
+OUT_DEFAULT = "~/free-pacer/free_caps.json"
 REFRESH = os.getenv("UPDATE_FREE_CAPS_REFRESH", "0") == "1"
 RAW = "https://raw.githubusercontent.com/cheahjs/free-llm-api-resources/main/README.md"
 CF_PRICING = "https://developers.cloudflare.com/workers-ai/platform/pricing/"
@@ -116,6 +116,7 @@ def apply_factor(caps):
 
 def main() -> int:
     try:
+        OUT = os.path.expanduser(os.getenv("UPDATE_FREE_CAPS_OUT", OUT_DEFAULT))
         caps = {k: dict(v) for k, v in SEED.items()}
         if REFRESH:
             caps = refresh_gemma(caps)
