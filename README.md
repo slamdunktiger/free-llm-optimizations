@@ -22,6 +22,18 @@ actually survives an agent's request volume.
    because an agent fires many tool-call turns. Only providers with usable daily
    volume survive.
 
+## Scope & portability
+
+The scripts here are stdlib-only and provider-agnostic — they run anywhere
+Python 3.9+ exists, with or without Hermes. The *only* Hermes-specific bits are
+the default log path (`~/.hermes/logs/`) and the README framing; both are
+trivial to repoint. The principles carry over: clean export (no PII / secrets in
+public forks), reproducible cron wiring, and a fail-safe caps refresh that never
+silently zeroes your limits. If you run a different agent (Claude Code, Codex,
+raw scripts), keep the pipeline logic, swap the orchestration layer, and
+calibrate every step to your own setup and risk tolerance. Don't cargo-cult the
+wiring.
+
 ## Groq is DISQUALIFIED (documented, don't re-litigate)
 
 Groq's free tier caps TPM at ~6–8K. That is *smaller than a full agent system
