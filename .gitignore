@@ -1,0 +1,9 @@
+# secrets / local state
+*.key
+*.token
+.env
+secrets/
+free_caps.json.tmp
+__pycache__/
+*.pyc
+.DS_Store

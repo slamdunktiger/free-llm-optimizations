@@ -1,0 +1,57 @@
+{
+  "_source": "cheahjs/free-llm-api-resources (verified 2026-07) + live Gemma refresh",
+  "_factor": 0.97,
+  "_generated": "2026-07-28T12:51:04-0700",
+  "_note": "97% of FREE-plan caps. Groq excluded (free TPM<agent prompt).",
+  "caps_97pct": {
+    "google": {
+      "gemma-4-31b-it": {
+        "rpm": 29,
+        "rpd": 13968,
+        "tpm": 15520
+      },
+      "gemma-4-26b-a4b-it": {
+        "rpm": 29,
+        "rpd": 13968,
+        "tpm": 15520
+      }
+    },
+    "cf": {
+      "@cf/openai/gpt-oss-20b": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      },
+      "@cf/openai/gpt-oss-120b": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      },
+      "@cf/nvidia/nemotron-3-120b-a12b": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      },
+      "@cf/moonshotai/kimi-k2.6": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      },
+      "@cf/zai-org/glm-4.7-flash": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      },
+      "@cf/qwen/qwen3-30b-a3b-fp8": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      },
+      "@cf/google/gemma-4-26b-a4b-it": {
+        "rpm": 9,
+        "rpd": 194,
+        "tpm": 7760
+      }
+    }
+  }
+}
