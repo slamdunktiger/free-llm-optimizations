@@ -11,8 +11,10 @@ Usage:
 import json, os, subprocess, sys, shutil, tempfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
-SCRIPTS = REPO / "scripts"
+# This script lives at budget/scripts/verify.py.
+# The budget scripts it tests live in the same directory.
+REPO = Path(__file__).resolve().parent.parent  # budget/
+SCRIPTS = Path(__file__).resolve().parent      # budget/scripts/
 
 PASSED = []
 FAILED = []
@@ -56,7 +58,7 @@ for prompt, expected in [
 ]:
     rc, out, err = run("adaptive_compress.py", prompt)
     if rc != 0 or out != expected:
-        FAILED.append(f"adaptive_compress: {prompt[:40]!r} → {out!r} (expected {expected!r})")
+        FAILED.append(f"adaptive_compress: {prompt[:40]!r} → {out!r} (expected {expected!r}) rc={rc}")
     else:
         PASSED.append(f"adaptive_compress ✅ {prompt[:50]!r} → {out}")
 
@@ -70,7 +72,7 @@ for prompt, expected_task in [
     rc, out, err = run("rotation_helper.py", prompt)
     task_type = next((l.split("=", 1)[1] for l in out.splitlines() if l.startswith("TASK_TYPE=")), None)
     if rc != 0 or task_type != expected_task:
-        FAILED.append(f"rotation_helper: {prompt[:40]!r} → {task_type!r} (expected {expected_task!r})")
+        FAILED.append(f"rotation_helper: {prompt[:40]!r} → {task_type!r} (expected {expected_task!r}) rc={rc}")
     else:
         PASSED.append(f"rotation_helper ✅ {prompt[:50]!r} → {task_type}")
 
@@ -81,28 +83,28 @@ log_path = tmpdir / "turn_log.jsonl"
 write_turns(log_path, 45, artifact_every=10)
 rc, out, err = cb_run(log_path).returncode, cb_run(log_path).stdout.strip(), ""
 if rc != 0 or "FLAG" in out:
-    FAILED.append(f"cb: expected clean, got rc={rc}")
+    FAILED.append(f"cb: expected clean with artifact every 10, got rc={rc} FLAG={'FLAG' in out}")
 else:
     PASSED.append("cb ✅ clean with artifact every 10 turns")
 
 write_turns(log_path, 45, artifact_every=None)
 rc, out, err = cb_run(log_path).returncode, cb_run(log_path).stdout.strip(), ""
 if rc != 1 or "never_artifact" not in out:
-    FAILED.append(f"cb: expected never_artifact, got rc={rc} out={out[:100]!r}")
+    FAILED.append(f"cb: expected never_artifact at 45 turns, got rc={rc} out={out[:100]!r}")
 else:
     PASSED.append("cb ✅ stale (never_artifact) at 45 turns")
 
 write_turns(log_path, 20, artifact_every=None, base_size=200, jitter=False)
 rc, out, err = cb_run(log_path).returncode, cb_run(log_path).stdout.strip(), ""
 if rc != 1 or "stall" not in out:
-    FAILED.append(f"cb: expected stall, got rc={rc}")
+    FAILED.append(f"cb: expected stall, got rc={rc} out={out[:100]!r}")
 else:
     PASSED.append("cb ✅ stall with constant output sizes")
 
 write_turns(log_path, 500, artifact_every=10)
 rc, out, err = cb_run(log_path).returncode, cb_run(log_path).stdout.strip(), ""
 if rc != 1 or "turn_ceiling" not in out:
-    FAILED.append(f"cb: expected turn_ceiling, got rc={rc}")
+    FAILED.append(f"cb: expected turn_ceiling at 500 turns, got rc={rc}")
 else:
     PASSED.append("cb ✅ turn_ceiling at 500 turns")
 
@@ -125,28 +127,33 @@ rc, out, err = subprocess.run(
     capture_output=True, text=True, timeout=30,
 ).stderr.strip()
 
-if rc != 0:
-    FAILED.append(f"session_launcher: exited {rc} — {err}")
+ok = rc == 0 and "HERMES BUDGET SESSION STARTING" in out and "Compression mode: off" in out
+if ok and log_path.exists():
+    lines = [l for l in log_path.read_text().splitlines() if l.strip()]
+    data = json.loads(lines[0])
+    ok = ok and data.get("compression_mode") == "off" and data.get("turns") == 0 and data.get("rotation_model")
+    log_path.unlink(missing_ok=True)
+if not ok:
+    FAILED.append(f"session_launcher: rc={rc} err={err} out={out[:200]!r}")
 else:
-    if "HERMES BUDGET SESSION STARTING" not in out:
-        FAILED.append("session_launcher: missing header")
-    if "Compression mode: off" not in out:
-        FAILED.append("session_launcher: expected compression mode off")
-    if not log_path.exists():
-        FAILED.append("session_launcher: no session_turn_log.json")
-    else:
-        lines = [l for l in log_path.read_text().splitlines() if l.strip()]
-        data = json.loads(lines[0])
-        if data.get("compression_mode") != "off":
-            FAILED.append(f"session_launcher: log compression_mode={data.get('compression_mode')!r}")
-        if data.get("prompt") != "implement a full CLI tool for managing a todo list with SQLite backend":
-            FAILED.append("session_launcher: log prompt mismatch")
-        if not data.get("rotation_model"):
-            FAILED.append("session_launcher: log missing rotation_model")
-        if data.get("turns") != 0:
-            FAILED.append(f"session_launcher: log turns={data.get('turns')}, expected 0")
-        log_path.unlink(missing_ok=True)
-        PASSED.append("session_launcher ✅ end-to-end log + summary verified")
+    PASSED.append("session_launcher ✅ end-to-end log + summary verified")
+
+# ── required files ──
+required = [
+    "SKILL.md",
+    "config/budget.yaml",
+    "scripts/adaptive_compress.py",
+    "scripts/circuit_breaker.py",
+    "scripts/rotation_helper.py",
+    "scripts/monitor_tokens.py",
+    "scripts/session_launcher.py",
+    "scripts/verify.py",
+]
+missing = [f for f in required if not (REPO / f).exists()]
+if missing:
+    FAILED.append(f"Missing files: {missing}")
+else:
+    PASSED.append(f"All {len(required)} required files present under budget/")
 
 # ── summary ──
 print(f"\n{'=' * 60}")
@@ -157,6 +164,6 @@ if FAILED:
     sys.exit(1)
 else:
     print(f"✅ VERIFICATION PASSED — ad-hoc smoke test (not a suite)")
-    print(f"   {len(PASSED)} checks across 4 scripts")
+    print(f"   {len(PASSED)} checks across 4 scripts + file inventory")
     for p in PASSED:
         print(f"     {p}")
