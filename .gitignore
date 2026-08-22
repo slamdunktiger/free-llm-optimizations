@@ -4,21 +4,15 @@
 .env
 secrets/
 free_caps.json.tmp
+
+# Python
 __pycache__/
-*.pyc
-.DS_Store
-
-# Hermes budget session artifacts (from budget/ subtree)
-session_turn_log.json
-circuit_breaker_flag.txt
-token_spend.csv
-*.yaml.cache
-
-# Python packaging (union with budget/.gitignore)
 *.py[cod]
 *$py.class
 *.so
+.Python
 build/
+develop-eggs/
 dist/
 downloads/
 eggs/
@@ -47,4 +41,11 @@ env/
 *~
 
 # OS
+.DS_Store
 Thumbs.db
+
+# Hermes budget session artifacts (from budget/ subtree)
+session_turn_log.json
+circuit_breaker_flag.txt
+token_spend.csv
+*.yaml.cache

@@ -1,0 +1,28 @@
+# Budget runtime config profile for Hermes Agent
+
+# Apply these settings for long autonomous sessions on free/cheap LLMs.
+# Load with: hermes -s hermes-budget-llm
+# Or apply manually:
+#   hermes config set model.max_tokens 8192
+#   hermes config set agent.max_turns 500
+#   hermes config set compression.max_attempts 5
+
+model:
+  max_tokens: 8192          # Prevents truncation death spiral (free models often default to 2048)
+
+agent:
+  max_turns: 500            # Marathon builds get room to finish; circuit breaker watches for stalls
+
+compression:
+  enabled: true             # Adaptive: on for chatty, off for long builds (set by session-start heuristic)
+  max_attempts: 5           # More retry headroom than default 3 — prevents compression failures masquerading as truncation
+  threshold: 0.50           # Compress when context is half full
+  target_ratio: 0.20        # Compress down to 20%
+
+# Circuit breaker thresholds (used by scripts/circuit_breaker.py)
+# These are read by the circuit breaker script, not by Hermes core.
+circuit_breaker:
+  turn_ceiling: 500         # Hard stop after this many turns regardless of progress
+  stale_turns: 40           # Flag if no artifact produced after this many turns
+  stall_window: 5           # Consecutive turns with similar output size = stall
+  stall_similarity: 0.85    # Output size similarity threshold (0-1)
